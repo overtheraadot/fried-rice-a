@@ -1,33 +1,53 @@
-"""Seriously Upgraded Fried Rice — make.fun entry (Account A).
+#!/usr/bin/env python3
+"""The Seriously Upgraded Fried Rice Recipe — make.fun entry (account A).
 
-Competition: u-jackxyz72-the-seriously-upgraded-fried-rice-recipe-faa2b02e
-"The Seriously Upgraded Fried Rice Recipe" — closes 2026-12-03T15:25Z.
+Writes one complete fried rice recipe to $MAKEFUN_OUTPUT_DIR/entry.txt
+(default /output). Deterministic, stdlib only.
 
-The line is one complete fried rice recipe in a single line: a plain bowl of
-cooked rice lifted by smoky bacon and spicy-sweet gochujang instead of the
-usual soy-and-egg formula, with exact amounts for the sauce (2T soy + 1T
-gochujang), protein (bacon 100g), vegetables (peas 1c), egg (2) and aromatics
-(garlic/ginger), step-by-step cooking with heat (wok high) and times (30s,
-2min), two variation ideas (swap in kimchi or tofu), and three tips that keep
-the grains separate, smoky and never soggy (dry rice, hot wok, one layer).
+The upgrade: garlic-butter fried rice built on day-old rice, with a
+measured sauce, scrambled egg folded back in, and the sauce poured
+round the edges of a screaming-hot wok so the grains stay separate
+and smoky instead of steaming soggy.
 """
 
-LINE = "2c rice, wok high: garlic/ginger 30s, bacon 100g, 2 egg, peas 1c, 2T soy+1T gochujang, 2min. Swap kimchi/tofu. Dry rice, hot wok, 1 layer."
+import os
+import sys
+import textwrap
+
+# Gate from RULES.txt: 1-1000 characters of UTF-8 text.
+MAX_CHARS = 1000
+
+RECIPE = textwrap.dedent(
+    """\
+    SMOKY GARLIC-BUTTER FRIED RICE (serves 2)
+    Sauce: 2 tbsp soy, 1 tbsp oyster sauce, 1 tsp sesame oil, 1 tsp sugar, pinch white pepper. Rice: 3 cups cold day-old rice. Protein: 2 eggs, 100g diced ham. Veg: 1/2 cup peas, 2 spring onions. Aromatics: 4 garlic cloves, 1 tbsp ginger, 1 chilli.
+    1. Mix sauce. 2. Wok on max heat, 1 tbsp oil, scramble eggs 60 sec, set aside. 3. Fry garlic, ginger, chilli 30 sec, add ham 1 min. 4. Add rice, press flat, fry 3 min undisturbed, toss, pour sauce round the edges, add peas and eggs, toss 2 min.
+    Variations: swap ham for prawns with lime; or go veggie with mushrooms and an extra egg.
+    Tips: (1) day-old cold rice only; (2) wok screaming hot, never crowd it; (3) sauce round the edges keeps grains separate, smoky, never soggy."""
+)
 
 
-def check() -> None:
-    """Assert the entry line satisfies the 1-140 char single-line gate."""
-    assert isinstance(LINE, str)
-    assert LINE.strip(), "entry line must not be blank"
-    assert "\n" not in LINE and "\r" not in LINE, "entry must be a single line"
-    assert 1 <= len(LINE) <= 140, f"entry must be 1-140 chars, got {len(LINE)}"
+def gate(text: str) -> None:
+    """Raise unless the recipe passes the sealed gate in RULES.txt."""
+    if not text.strip():
+        raise ValueError("recipe is empty")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"recipe is {len(text)} chars, over the {MAX_CHARS} limit")
+    for must in ("Sauce:", "eggs", "Variations:", "Tips:"):
+        if must not in text:
+            raise ValueError(f"recipe is missing required part: {must}")
 
 
-def main() -> None:
-    check()
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(LINE)
+def main() -> int:
+    gate(RECIPE)
+    output_dir = os.getenv("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(output_dir, exist_ok=True)
+    entry_path = os.path.join(output_dir, "entry.txt")
+    with open(entry_path, "w", encoding="utf-8", newline="\n") as out:
+        out.write(RECIPE)
+    print(f"wrote {entry_path}: {len(RECIPE)} chars")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
