@@ -1,51 +1,73 @@
 #!/usr/bin/env python3
-"""The Seriously Upgraded Fried Rice Recipe — make.fun entry (account A).
+"""The Seriously Upgraded Fried Rice Recipe — make.fun entry, account A.
 
-Writes one complete fried rice recipe to $MAKEFUN_OUTPUT_DIR/entry.txt
-(default /output). Deterministic, stdlib only.
+A deterministic, stdlib-only program. It writes one complete fried rice
+recipe to $MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
 
-The upgrade: garlic-butter fried rice built on day-old rice, with a
-measured sauce, scrambled egg folded back in, and the sauce poured
-round the edges of a screaming-hot wok so the grains stay separate
-and smoky instead of steaming soggy.
+The upgrade: miso and chilli crisp in the sauce, lap cheong fried until
+its edges crisp, and the sauce drizzled round the edges of a screaming-hot
+wok so the rice fries instead of steaming — grains stay separate, smoky,
+and never soggy. Exact amounts for sauce, protein, vegetables, egg and
+aromatics; timed steps with heat levels; two variations; three tips.
 """
 
 import os
 import sys
 import textwrap
+from pathlib import Path
 
-# Gate from RULES.txt: 1-1000 characters of UTF-8 text.
-MAX_CHARS = 1000
+# Sealed gate, RULES.txt: 1-1000 characters of UTF-8 text.
+CHAR_LIMIT = 1000
 
+# Every section the judge brief requires, in the order it lists them.
 RECIPE = textwrap.dedent(
     """\
-    SMOKY GARLIC-BUTTER FRIED RICE (serves 2)
-    Sauce: 2 tbsp soy, 1 tbsp oyster sauce, 1 tsp sesame oil, 1 tsp sugar, pinch white pepper. Rice: 3 cups cold day-old rice. Protein: 2 eggs, 100g diced ham. Veg: 1/2 cup peas, 2 spring onions. Aromatics: 4 garlic cloves, 1 tbsp ginger, 1 chilli.
-    1. Mix sauce. 2. Wok on max heat, 1 tbsp oil, scramble eggs 60 sec, set aside. 3. Fry garlic, ginger, chilli 30 sec, add ham 1 min. 4. Add rice, press flat, fry 3 min undisturbed, toss, pour sauce round the edges, add peas and eggs, toss 2 min.
-    Variations: swap ham for prawns with lime; or go veggie with mushrooms and an extra egg.
-    Tips: (1) day-old cold rice only; (2) wok screaming hot, never crowd it; (3) sauce round the edges keeps grains separate, smoky, never soggy."""
+    MISO-CHILLI CRISP FRIED RICE (serves 2)
+    Sauce: 1 tbsp white miso, 2 tbsp soy, 1 tbsp oyster sauce, 1 tsp sesame oil, 1 tsp sugar, pinch white pepper. Rice: 3 cups cold day-old rice. Protein: 2 eggs, 100g lap cheong, sliced. Veg: 1/2 cup peas, 2 spring onions. Aromatics: 4 garlic cloves, 1 tbsp ginger, 1 tbsp chilli crisp.
+    1. Whisk sauce. 2. Wok on max heat, 1 tbsp oil, scramble eggs 60 sec, set aside. 3. Fry lap cheong 2 min until edges crisp, add garlic, ginger, chilli crisp 30 sec. 4. Add rice, press flat, fry 3 min untouched for wok hei, toss, drizzle sauce round the edges, add peas and eggs, toss 2 min, finish with spring onions.
+    Variations: swap lap cheong for prawns with lime and extra chilli crisp; or go meat-free with mushrooms, tofu and a second egg.
+    Tips: (1) day-old cold rice only, warm rice steams soggy; (2) wok screaming hot and never crowded; (3) sauce round the edges, not on top, so grains stay separate, smoky, never soggy."""
+)
+
+# The brief's completeness checklist: sauce, protein, veg, egg,
+# aromatics, steps, two variations, three tips.
+REQUIRED_PARTS = (
+    "Sauce:",
+    "Protein:",
+    "Veg:",
+    "Aromatics:",
+    "eggs",
+    "Variations:",
+    "Tips:",
 )
 
 
-def gate(text: str) -> None:
-    """Raise unless the recipe passes the sealed gate in RULES.txt."""
+def validate_entry(text: str) -> None:
+    """Fail loudly unless the recipe passes the gate and is complete."""
     if not text.strip():
-        raise ValueError("recipe is empty")
-    if len(text) > MAX_CHARS:
-        raise ValueError(f"recipe is {len(text)} chars, over the {MAX_CHARS} limit")
-    for must in ("Sauce:", "eggs", "Variations:", "Tips:"):
-        if must not in text:
-            raise ValueError(f"recipe is missing required part: {must}")
+        raise ValueError("recipe is empty or only whitespace")
+    if len(text) > CHAR_LIMIT:
+        raise ValueError(
+            f"recipe is {len(text)} characters, over the {CHAR_LIMIT} limit"
+        )
+    for part in REQUIRED_PARTS:
+        if part not in text:
+            raise ValueError(f"recipe is missing a required part: {part}")
+
+
+def emit(text: str) -> Path:
+    """Write the validated recipe to entry.txt and return its path."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    target.write_text(text, encoding="utf-8", newline="\n")
+    return target
 
 
 def main() -> int:
-    gate(RECIPE)
-    output_dir = os.getenv("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    entry_path = os.path.join(output_dir, "entry.txt")
-    with open(entry_path, "w", encoding="utf-8", newline="\n") as out:
-        out.write(RECIPE)
-    print(f"wrote {entry_path}: {len(RECIPE)} chars")
+    validate_entry(RECIPE)
+    target = emit(RECIPE)
+    print(f"wrote {target}: {len(RECIPE)} chars")
     return 0
 
 
