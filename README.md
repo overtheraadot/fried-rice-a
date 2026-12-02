@@ -14,6 +14,12 @@ Character count: 952 (limit 1000).
 python3 main.py
 ```
 
+Verify it locally (writes entry.txt in the current directory):
+
+```sh
+MAKEFUN_OUTPUT_DIR=. python3 main.py && cat entry.txt
+```
+
 Writes `entry.txt` into `$MAKEFUN_OUTPUT_DIR` (default `/output`).
 
 ---
